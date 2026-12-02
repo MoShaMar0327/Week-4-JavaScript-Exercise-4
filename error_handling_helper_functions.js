@@ -1,3 +1,10 @@
+class ValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
+
 function hasWhitespace(str) {
   for (const char of str) {
     if (
@@ -14,7 +21,7 @@ function hasWhitespace(str) {
   return false;
 }
 
-// TODO: Create a function that validates user input
+// 1. User input validation
 function isValidSimpleEmail(email) {
   if (typeof email !== "string") return false;
 
@@ -22,7 +29,6 @@ function isValidSimpleEmail(email) {
   if (trimmed.length === 0 || hasWhitespace(trimmed)) return false;
 
   const atIndex = trimmed.indexOf("@");
-  // Must have '@' and cannot have more than one '@'
   if (atIndex <= 0 || trimmed.indexOf("@", atIndex + 1) !== -1) {
     return false;
   }
@@ -34,7 +40,6 @@ function isValidSimpleEmail(email) {
     return false;
   }
 
-  // Domain must contain a dot, not at the start or end
   const dotIndex = domainPart.indexOf(".");
   if (dotIndex <= 0 || dotIndex === domainPart.length - 1) {
     return false;
@@ -63,7 +68,7 @@ function validateUserInput(user) {
   return true;
 }
 
-// TODO: Create a function that demonstrates multiple error types
+// 2. Multiple error types
 function processData(input, divisor) {
   try {
     // 1. TypeError check
@@ -87,7 +92,6 @@ function processData(input, divisor) {
     const result = parsedData.value / divisor;
     console.log("Success! Calculated result:", result);
     return result;
-
   } catch (error) {
     if (error instanceof TypeError) {
       console.error(`[Type Error]: ${error.message}`);
@@ -106,7 +110,7 @@ function processData(input, divisor) {
   }
 }
 
-// TODO: Create a collection of helper functions for string manipulation 
+// 3. String manipulation helpers
 function removePunctuation(str) {
   let result = "";
 
@@ -179,13 +183,13 @@ const stringHelpers = {
 
   slugify(str) {
     if (typeof str !== "string") return "";
-    
+
     const cleaned = removePunctuation(str.toLowerCase().trim());
     return collapseSeparators(cleaned);
-  }
+  },
 };
 
-// TODO: Create helper functions for array operations
+// 4. Array operation helpers
 const arrayHelpers = {
   getUnique(arr) {
     if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
@@ -223,5 +227,53 @@ const arrayHelpers = {
       grouped[groupKey].push(item);
       return grouped;
     }, {});
-  }
+  },
 };
+
+// --- Console.log() runs ---
+
+// 1. User Input Validation
+console.log(
+  validateUserInput({
+    username: "sipho_dev",
+    age: 24,
+    email: "sipho@example.com",
+  })
+);
+
+for (const badUser of [
+  { username: "ab", age: 24, email: "sipho@example.com" },
+  { username: "sipho_dev", age: 16, email: "sipho@example.com" },
+  null,
+]) {
+  try {
+    validateUserInput(badUser);
+  } catch (err) {
+    console.log(err.name, "-", err.message);
+  }
+}
+
+// 2. Multiple Error Types
+console.log("Return value:", processData('{"value": 50}', 2));
+console.log("Return value:", processData(123, 2));
+console.log("Return value:", processData("{bad json}", 2));
+console.log("Return value:", processData('{"value": 50}', 0));
+console.log("Return value:", processData('{"count": 50}', 2));
+
+// 3. String Manipulation Helpers
+console.log(stringHelpers.capitalize("hELLO wORLD"));
+console.log(stringHelpers.toTitleCase("  hello   world  "));
+console.log(stringHelpers.truncate("JavaScript error handling and helpers", 18));
+console.log(stringHelpers.slugify("Hello, World! 2026_v1--test?"));
+
+// 4. Array Operation Helpers
+console.log(arrayHelpers.getUnique([1, 2, 2, 3, 4, 4, 4]));
+console.log(arrayHelpers.chunk(["a", "b", "c", "d", "e"], 2));
+console.log(arrayHelpers.sum([10, 20, 30, 40]));
+
+const people = [
+  { name: "Thabo", role: "admin" },
+  { name: "Amina", role: "user" },
+  { name: "Liam", role: "admin" },
+];
+console.log(arrayHelpers.groupBy(people, "role"));
