@@ -1,4 +1,3 @@
-// TODO: Create a function that validates user input
 function hasWhitespace(str) {
   for (const char of str) {
     if (
@@ -15,6 +14,7 @@ function hasWhitespace(str) {
   return false;
 }
 
+// TODO: Create a function that validates user input
 function isValidSimpleEmail(email) {
   if (typeof email !== "string") return false;
 
@@ -22,6 +22,7 @@ function isValidSimpleEmail(email) {
   if (trimmed.length === 0 || hasWhitespace(trimmed)) return false;
 
   const atIndex = trimmed.indexOf("@");
+  // Must have '@' and cannot have more than one '@'
   if (atIndex <= 0 || trimmed.indexOf("@", atIndex + 1) !== -1) {
     return false;
   }
@@ -33,6 +34,7 @@ function isValidSimpleEmail(email) {
     return false;
   }
 
+  // Domain must contain a dot, not at the start or end
   const dotIndex = domainPart.indexOf(".");
   if (dotIndex <= 0 || dotIndex === domainPart.length - 1) {
     return false;
@@ -160,8 +162,12 @@ const stringHelpers = {
     return str
       .trim()
       .split(" ")
-      .filter((part) => part.length > 0)
-      .map((word) => this.capitalize(word))
+      .filter(function (part) {
+        return part.length > 0;
+      })
+      .map(function (word) {
+        return this.capitalize(word);
+      }, this)
       .join(" ");
   },
 
@@ -201,7 +207,7 @@ const arrayHelpers = {
 
   sum(arr) {
     if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
-    return arr.reduce((total, num) => {
+    return arr.reduce(function (total, num) {
       if (typeof num !== "number" || Number.isNaN(num)) {
         throw new TypeError("All array elements must be valid numbers.");
       }
@@ -211,7 +217,7 @@ const arrayHelpers = {
 
   groupBy(arr, key) {
     if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
-    return arr.reduce((grouped, item) => {
+    return arr.reduce(function (grouped, item) {
       const groupKey = item[key] ?? "undefined";
       if (!grouped[groupKey]) grouped[groupKey] = [];
       grouped[groupKey].push(item);
