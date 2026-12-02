@@ -1,236 +1,221 @@
 // TODO: Create a function that validates user input
-function validateUserInput(data) {
-  const errors = {}
-
-  if (!data.username || data.username.trim() === "") {
-    errors.username = "Username is required."
-  } else if (data.username.trim().length < 3) {
-    errors.username = "Username must be at least 3 characters long."
+function hasWhitespace(str) {
+  for (const char of str) {
+    if (
+      char === " " ||
+      char === "\t" ||
+      char === "\n" ||
+      char === "\r" ||
+      char === "\v" ||
+      char === "\f"
+    ) {
+      return true;
+    }
   }
-
-  return {
-    isValid: Object.keys(errors).length === 0,
-    errors: errors
-  }
+  return false;
 }
 
-function validatePassword(data){
-  if (!data.password || data.password.trim() === "") {
-    errors.password = "Password is required."
-  } else if (data.password.trim().length < 3) {
-    errors.password = "Password must be at least 7 characters long."
+function isValidSimpleEmail(email) {
+  if (typeof email !== "string") return false;
+
+  const trimmed = email.trim();
+  if (trimmed.length === 0 || hasWhitespace(trimmed)) return false;
+
+  const atIndex = trimmed.indexOf("@");
+  if (atIndex <= 0 || trimmed.indexOf("@", atIndex + 1) !== -1) {
+    return false;
   }
 
-  return {
-    isValid: Object.keys(errors).length === 0,
-    errors: errors
+  const localPart = trimmed.slice(0, atIndex);
+  const domainPart = trimmed.slice(atIndex + 1);
+
+  if (localPart.length === 0 || domainPart.length < 3) {
+    return false;
   }
+
+  const dotIndex = domainPart.indexOf(".");
+  if (dotIndex <= 0 || dotIndex === domainPart.length - 1) {
+    return false;
+  }
+
+  return true;
 }
 
-validateUserInput()
-validatePassword()
+function validateUserInput(user) {
+  if (!user || typeof user !== "object") {
+    throw new TypeError("User data must be a valid object.");
+  }
+
+  if (typeof user.username !== "string" || user.username.trim().length < 3) {
+    throw new ValidationError("Username must be at least 3 characters long.");
+  }
+
+  if (typeof user.age !== "number" || Number.isNaN(user.age) || user.age < 18) {
+    throw new RangeError("User must be a number and at least 18 years old.");
+  }
+
+  if (!isValidSimpleEmail(user.email)) {
+    throw new ValidationError("A valid email address is required.");
+  }
+
+  return true;
+}
 
 // TODO: Create a function that demonstrates multiple error types
-function demonstrateErrorTypes() {
-  const scenarios = [
-    {
-      label: "1. TypeError (calling a method on null)",
-      run: () => {
-        const user = null
-        return user.name
-      }
-    },
-    {
-      label: "2. ReferenceError (accessing an undeclared variable)",
-      run: () => {
-        return nonExistentVariable + 10
-      }
-    },
-    {
-      label: "3. RangeError (invalid array length)",
-      run: () => {
-        return new Array(-5)
-      }
-    },
-    {
-      label: "4. SyntaxError (parsing malformed JSON)",
-      run: () => {
-        return JSON.parse("{ invalidJson: true }")
-      }
-    },
-    {
-      label: "5. URIError (decoding a malformed URI)",
-      run: () => {
-        return decodeURIComponent("%E0%A4%A")
-      }
+function processData(input, divisor) {
+  try {
+    // 1. TypeError check
+    if (typeof input !== "string") {
+      throw new TypeError("Expected 'input' to be a string.");
     }
-  ]
 
-  for (const scenario of scenarios) {
-    try {
-      scenario.run()
-    } catch (error) {
-      console.log(`--- ${scenario.label} ---`)
+    // 2. SyntaxError check (via JSON.parse)
+    const parsedData = JSON.parse(input);
 
-      if (error instanceof TypeError) {
-        console.error("Caught TypeError: Check for null/undefined values or wrong data types.")
-      } else if (error instanceof ReferenceError) {
-        console.error("Caught ReferenceError: Ensure the variable is declared and in scope.")
-      } else if (error instanceof RangeError) {
-        console.error("Caught RangeError: Numeric value or length is out of allowed bounds.")
-      } else if (error instanceof SyntaxError) {
-        console.error("Caught SyntaxError: Code or parsed string has invalid syntax.")
-      } else if (error instanceof URIError) {
-        console.error("Caught URIError: Invalid characters passed to a URI function.")
-      } else {
-        console.error("Caught Generic Error:", error)
-      }
-
-      console.log(`Details -> [${error.name}]: ${error.message}\n`)
+    // 3. RangeError check
+    if (typeof divisor !== "number" || divisor === 0) {
+      throw new RangeError("Divisor must be a non-zero number.");
     }
+
+    // 4. Custom ValidationError check
+    if (typeof parsedData.value !== "number") {
+      throw new ValidationError("JSON payload must contain a numeric 'value' property.");
+    }
+
+    const result = parsedData.value / divisor;
+    console.log("Success! Calculated result:", result);
+    return result;
+
+  } catch (error) {
+    if (error instanceof TypeError) {
+      console.error(`[Type Error]: ${error.message}`);
+    } else if (error instanceof SyntaxError) {
+      console.error(`[JSON Syntax Error]: Invalid JSON string provided. (${error.message})`);
+    } else if (error instanceof RangeError) {
+      console.error(`[Range Error]: ${error.message}`);
+    } else if (error instanceof ValidationError) {
+      console.error(`[Validation Error]: ${error.message}`);
+    } else {
+      console.error(`[Unexpected Error]: ${error.message}`);
+    }
+    return null;
+  } finally {
+    console.log("Execution of processData completed.\n");
   }
 }
 
-demonstrateErrorTypes();
+// TODO: Create a collection of helper functions for string manipulation 
+function removePunctuation(str) {
+  let result = "";
 
-// TODO: Create a collection of helper functions for string manipulation
-export const capitalize = (str) => {
-  if (!str) return ''
-  return str.charAt(0).toUpperCase() + str.slice(1)
+  for (const char of str) {
+    const isLetterOrDigit =
+      (char >= "a" && char <= "z") ||
+      (char >= "0" && char <= "9");
+    const isAllowedSymbol =
+      char === "_" || char === "-" || char === " ";
+
+    if (isLetterOrDigit || isAllowedSymbol) {
+      result += char;
+    }
+  }
+
+  return result;
 }
 
-export const toTitleCase = (str) => {
-  if (!str) return ''
-  return str
-    .toLowerCase()
-    .split(/\s+/)
-    .map((word) => capitalize(word))
-    .join(' ')
+function collapseSeparators(str) {
+  let result = "";
+  let previousWasSeparator = false;
+
+  for (const char of str) {
+    const isSeparator =
+      char === " " || char === "_" || char === "-";
+
+    if (isSeparator) {
+      if (!previousWasSeparator && result.length > 0) {
+        result += "-";
+        previousWasSeparator = true;
+      }
+    } else {
+      result += char;
+      previousWasSeparator = false;
+    }
+  }
+
+  if (result.endsWith("-")) {
+    result = result.slice(0, -1);
+  }
+
+  return result;
 }
 
-export const toCamelCase = (str) => {
-  if (!str) return ''
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase())
-}
+const stringHelpers = {
+  capitalize(str) {
+    if (typeof str !== "string" || str.length === 0) return "";
+    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  },
 
-export const toKebabCase = (str) => {
-  if (!str) return ''
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-    .replace(/[\s_]+/g, '-')
-    .toLowerCase()
-}
+  toTitleCase(str) {
+    if (typeof str !== "string") return "";
+    return str
+      .trim()
+      .split(" ")
+      .filter((part) => part.length > 0)
+      .map((word) => this.capitalize(word))
+      .join(" ");
+  },
 
-export const toSnakeCase = (str) => {
-  if (!str) return ''
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replace(/[\s-]+/g, '_')
-    .toLowerCase()
-}
+  truncate(str, maxLength = 20) {
+    if (typeof str !== "string") return "";
+    if (str.length <= maxLength) return str;
+    return `${str.slice(0, maxLength).trim()}...`;
+  },
 
-export const slugify = (str) => {
-  if (!str) return ''
-  return str
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') 
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '') 
-    .replace(/[\s_-]+/g, '-') 
-    .replace(/^-+|-+$/g, '') 
-}
-
-export const truncate = (str, maxLength = 50, suffix = '...') => {
-  if (!str || str.length <= maxLength) return str || ''
-  return str.slice(0, maxLength - suffix.length).trimEnd() + suffix
-}
-
-export const stripHtml = (str) => {
-  if (!str) return ''
-  return str.replace(/<[^>]*>?/gm, '')
-}
-
-export const normalizeWhitespace = (str) => {
-  if (!str) return ''
-  return str.replace(/\s+/g, ' ').trim()
-}
-
-export const maskString = (str, visibleStart = 2, visibleEnd = 2, maskChar = '*') => {
-  if (!str) return ''
-  if (str.length <= visibleStart + visibleEnd) return str
-  const start = str.slice(0, visibleStart)
-  const end = visibleEnd > 0 ? str.slice(-visibleEnd) : ''
-  const maskedLength = str.length - visibleStart - visibleEnd
-  return start + maskChar.repeat(maskedLength) + end
-}
-
-import { slugify, truncate, toCamelCase, maskString } from './stringHelpers.js'
-
-console.log(slugify('Café & Crème Brûlée!')) 
-console.log(truncate('This is a very long sentence.', 15))
-console.log(toCamelCase('user_first-name')) 
-console.log(maskString('4111222233334444', 4, 4))
+  slugify(str) {
+    if (typeof str !== "string") return "";
+    
+    const cleaned = removePunctuation(str.toLowerCase().trim());
+    return collapseSeparators(cleaned);
+  }
+};
 
 // TODO: Create helper functions for array operations
-export const arrayUtils = {
-  unique: (arr, keyFn = (item) => item) => {
-    const seen = new Set()
-    return arr.filter((item) => {
-      const key = keyFn(item)
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
+const arrayHelpers = {
+  getUnique(arr) {
+    if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
+    return [...new Set(arr)];
   },
 
-  chunk: (arr, size) => {
-    if (size <= 0) throw new Error("Chunk size must be greater than 0");
-    const result = [];
+  chunk(arr, size) {
+    if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
+    if (typeof size !== "number" || size <= 0) {
+      throw new RangeError("Chunk size must be a positive number.");
+    }
+
+    const chunks = [];
     for (let i = 0; i < arr.length; i += size) {
-      result.push(arr.slice(i, i + size))
+      chunks.push(arr.slice(i, i + size));
     }
-    return result
+    return chunks;
   },
 
-  groupBy: (arr, keyFn) => {
-    return arr.reduce((acc, item) => {
-      const key = typeof keyFn === "function" ? keyFn(item) : item[keyFn]
-      (acc[key] = acc[key] || []).push(item)
-      return acc
-    }, {})
+  sum(arr) {
+    if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
+    return arr.reduce((total, num) => {
+      if (typeof num !== "number" || Number.isNaN(num)) {
+        throw new TypeError("All array elements must be valid numbers.");
+      }
+      return total + num;
+    }, 0);
   },
 
-  sum: (arr, keyFn = (x) => x) => {
-    return arr.reduce((total, item) => total + keyFn(item), 0)
-  },
-
-  shuffle: (arr) => {
-    const copy = [...arr]
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1))
-      [copy[i], copy[j]] = [copy[j], copy[i]]
-    }
-    return copy
-  },
-
-  difference: (arr1, arr2) => {
-    const set2 = new Set(arr2)
-    return arr1.filter((item) => !set2.has(item))
+  groupBy(arr, key) {
+    if (!Array.isArray(arr)) throw new TypeError("Expected an array.");
+    return arr.reduce((grouped, item) => {
+      const groupKey = item[key] ?? "undefined";
+      if (!grouped[groupKey]) grouped[groupKey] = [];
+      grouped[groupKey].push(item);
+      return grouped;
+    }, {});
   }
-}
-
-const users = [
-  { id: 1, role: "admin", score: 10 },
-  { id: 2, role: "user", score: 20 },
-  { id: 1, role: "admin", score: 10 }, 
-]
-
-const uniqueUsers = arrayUtils.unique(users, (u) => u.id)
-
-const totalScore = arrayUtils.sum(uniqueUsers, (u) => u.score) 
-
-const pages = arrayUtils.chunk([1, 2, 3, 4, 5], 2) 
+};
